@@ -1,0 +1,106 @@
+mqtt:
+  enabled: false
+
+auth:
+  failed_login_rate_limit: 1/second;5/minute;20/hour
+  trusted_proxies:
+    - 10.38.100.67/32
+
+go2rtc:
+  streams:
+    halko-alakerta-cam:
+      - rtsp://admin:kissa666@10.38.44.12:554/Preview_01_main
+
+    halko-ylakerta-cam:
+      - rtsp://admin:kissa666@10.38.44.13:554/H264/ch1/main/av_stream
+
+# Optional: Record configuration
+# NOTE: Can be overridden at the camera level
+record:
+  enabled: false
+  expire_interval: 60
+  sync_recordings: true
+  retain:
+    days: 0
+    mode: motion
+
+detectors:
+  ov:
+    type: openvino
+    device: CPU
+  #cpu1:
+  #  type: cpu
+  #  num_threads: 3
+
+model:
+  width: 300
+  height: 300
+  input_tensor: nhwc
+  input_pixel_format: bgr
+  path: /openvino-model/ssdlite_mobilenet_v2.xml
+  labelmap_path: /openvino-model/coco_91cl_bkgr.txt
+
+audio:
+  enabled: false
+
+birdseye:
+  enabled: true
+  mode: continuous
+  quality: 1
+  width: 1920
+  height: 1080
+
+review:
+  alerts:
+    enabled: true
+    labels:
+      - person
+
+cameras:
+
+  halko-alakerta-cam:
+    enabled: true
+    live:
+      streams:
+        Main Stream: halko-alakerta-cam
+    birdseye:
+      order: 1
+    ffmpeg:
+      inputs:
+        - path: rtsp://admin:kissa666@10.38.44.12:554/Preview_01_main
+          roles:
+            - detect
+    detect:
+      enabled: false
+    record:
+      enabled: false
+
+  halko-ylakerta-cam:
+    enabled: true
+    live:
+      streams:
+        Main Stream: halko-ylakerta-cam
+    birdseye:
+      order: 2
+    ffmpeg:
+      inputs:
+        - path: rtsp://admin:kissa666@10.38.44.13:554/H264/ch1/main/av_stream
+          roles:
+            - detect
+            - record
+    objects:
+      track:
+        - person
+    detect:
+      enabled: true
+    record:
+      enabled: true
+      retain:
+        days: 7
+        mode: motion
+      alerts:
+        retain:
+          days: 60
+          mode: active_objects
+
+version: 0.16-0
